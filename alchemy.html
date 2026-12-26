@@ -35,7 +35,7 @@ body{
 	position: fixed;
 	top: 0;
 	left: 0;
-	
+
 	user-select: none;
     -webkit-user-select: none;
     -moz-user-select: none;
@@ -586,10 +586,6 @@ warning_screensize {
 	}
 }
 
-.element-title {
-	white-space: nowrap;
-}
-
 #last5 { opacity: 0.2; }
 #last4 { opacity: 0.4; }
 #last3 { opacity: 0.6; }
@@ -789,13 +785,7 @@ var MouseOffsetX = 0; var MouseOffsetY = 0;
 
 /*=== Утилиты для событий ===*/
 
-function getPointerId(e) {
-	// Возвращает уникальный ID для указателя (touch/mouse/pen)
-	return e.pointerId !== undefined ? e.pointerId : 0;
-}
-
 function isPrimaryPointer(e) {
-	// Для мультитача обрабатываем только первый палец
 	if (e.isPrimary !== undefined) {
 		return e.isPrimary;
 	}
@@ -807,7 +797,6 @@ function getElementIdFromTarget(target) {
 	var el = target;
 	while (el && el !== document) {
 		if (el.id !== undefined && el.id !== "") {
-			// Проверяем, что это элемент стола (у него есть elementid)
 			if (el.hasAttribute && el.hasAttribute("elementid")) {
 				return el.id;
 			}
@@ -995,9 +984,9 @@ function CheckRecipe(id1,id2){
 	return result;
 }
 
-var combine_result_rastoanie = 100;
+var combine_result_rastoanie = 50;
 function CombineElements(el1, el2, distance){
-	if(el1 && el2 && distance < 90){
+	if(el1 && el2 && distance < 45){
 		var id1 = GetElementDataById(el1.id)["number"];
 		var id2 = GetElementDataById(el2.id)["number"];
 		var result = CheckRecipe(GetElementDataById(el1.id)["id"],GetElementDataById(el2.id)["id"]);
@@ -1006,7 +995,7 @@ function CombineElements(el1, el2, distance){
 			var rect1 = el1.getBoundingClientRect();
 			var rect2 = el2.getBoundingClientRect();
 			var x = rect1.left / 2 + rect2.left / 2;
-			var y = rect1.top  / 2 + rect1.top  / 2;
+			var y = rect1.top  / 2 + rect2.top  / 2;
 			RemoveElementFromTable(id1);
 			RemoveElementFromTable(id2);
 			var count = result.length;
@@ -1067,8 +1056,8 @@ document.addEventListener("pointerup", function(event) {
 
 document.addEventListener("pointermove", function(event) {
     if(SelectedElement && isPrimaryPointer(event)){
-		SelectedElement.style.left = `${event.clientX - MouseOffsetX + 10}px`;
-		SelectedElement.style.top  = `${event.clientY - MouseOffsetY + 10}px`;
+		SelectedElement.style.left = `${event.clientX - MouseOffsetX + 5}px`;
+		SelectedElement.style.top  = `${event.clientY - MouseOffsetY + 5}px`;
 	}
 });
 
@@ -1123,9 +1112,9 @@ function AddElementToTable(id, posx, posy, z_top){
 	var scale = ElementsDatas[id]["Scale"] || 1;
 	var shadow = ElementsDatas[id]["Shadow"] || true;
 	var result =
-	`<div id="${elid}" class="element" elementid="${id}" style="position:fixed; left:${posx}px; top:${posy}px; width:100px; height:100px; z-index:2000; ${shadow ? "filter: drop-shadow(0px 0px 5px rgba(0,0,0,0.5));" : ""}" title="${ElementsDatas[id]["Name"]}">
+	`<div id="${elid}" class="element" elementid="${id}" style="position:fixed; left:${posx}px; top:${posy}px; width:50px; height:50px; z-index:2000; ${shadow ? "filter: drop-shadow(0px 0px 3px rgba(0,0,0,0.5));" : ""}" title="${ElementsDatas[id]["Name"]}">
 		<div style="pointer-events: none; transform: scale(${scale});">
-			<img ${ElementsDatas[id]["Class"] == null || EnableClasses > 1 ? "" : "class=\"" + ElementsDatas[id]["Class"] + "\""} style="width:100px; height:100px; border-radius: 20%; cursor:pointer;" draggable="false" title="${ElementsDatas[id]["Name"]}" onerror="this.src='alchemy/dev.png';" src="alchemy/${id}.${ElementsDatas[id]["Gif"] == true ? "gif" : "png"}">
+			<img ${ElementsDatas[id]["Class"] == null || EnableClasses > 1 ? "" : "class=\"" + ElementsDatas[id]["Class"] + "\""} style="width:50px; height:50px; border-radius: 20%; cursor:pointer;" draggable="false" title="${ElementsDatas[id]["Name"]}" onerror="this.src='alchemy/dev.png';" src="alchemy/${id}.${ElementsDatas[id]["Gif"] == true ? "gif" : "png"}">
 		</div>
 	</div>`;
 	document.getElementById("table").insertAdjacentHTML("beforeend", result);
@@ -1321,8 +1310,8 @@ function StartGameWithSave(){
 
 function GetElementFromInventory(event,id,justclick,el){
 	if(event.button === 0){
-		MouseOffsetX = 50
-		MouseOffsetY = 50
+		MouseOffsetX = 25
+		MouseOffsetY = 25
 		AddElementToTable(id,event.clientX - MouseOffsetX,event.clientY - MouseOffsetY);
 		SelectElement(ElementsOnTableIDS,event,true);
 		updateDescriptionFromTarget(el);
