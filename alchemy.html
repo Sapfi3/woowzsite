@@ -809,6 +809,36 @@ function getElementIdFromTarget(target) {
 	return "";
 }
 
+/*=== Предзагрузка всех иконок (фикс долгой загрузки) ===*/
+
+var ImageCache = {};  // id -> HTMLImageElement (держим ссылку, чтобы не собрал GC)
+
+function GetImagePath(id, isGif){
+	return `alchemy/${id}.${isGif ? "gif" : "png"}`;
+}
+
+function PreloadAllImages(){
+	if(typeof AlchemyElements === "undefined") return;
+
+	for(var i = 0; i < AlchemyElements.length; i++){
+		var eldata = AlchemyElements[i];
+		var id = eldata["ID"];
+		var ext = eldata["Gif"] == true ? "gif" : "png";
+		var path = GetImagePath(id, eldata["Gif"] == true);
+		var img = new Image();
+		img.onerror = function(){ this.onerror = null; this.src = "alchemy/dev.png"; };
+		img.src = path;
+		ImageCache[id] = img;
+	}
+
+	// Служебные иконки
+	var service = ["that_end.png", "that_end2.png", "dev.png"];
+	for(var j = 0; j < service.length; j++){
+		var simg = new Image();
+		simg.src = "alchemy/" + service[j];
+	}
+}
+
 /*=== Сортировка и поиск ===*/
 
 function SortAlphaphyte(){
@@ -1105,23 +1135,57 @@ function CloneElement(id){
 	AddElementToTable(eldata["id"],x,y,true);
 }
 
+/*=== Создание элемента на столе через DOM API (быстрее и без повторных запросов) ===*/
+
 function AddElementToTable(id, posx, posy, z_top){
 	var el = CreateElement(id);
 	var elid = el["number"];
 	ElementsOnTable.push(el);
-	var scale = ElementsDatas[id]["Scale"] || 1;
-	var shadow = ElementsDatas[id]["Shadow"] || true;
-	var result =
-	`<div id="${elid}" class="element" elementid="${id}" style="position:fixed; left:${posx}px; top:${posy}px; width:50px; height:50px; z-index:2000; ${shadow ? "filter: drop-shadow(0px 0px 3px rgba(0,0,0,0.5));" : ""}" title="${ElementsDatas[id]["Name"]}">
-		<div style="pointer-events: none; transform: scale(${scale});">
-			<img ${ElementsDatas[id]["Class"] == null || EnableClasses > 1 ? "" : "class=\"" + ElementsDatas[id]["Class"] + "\""} style="width:50px; height:50px; border-radius: 20%; cursor:pointer;" draggable="false" title="${ElementsDatas[id]["Name"]}" onerror="this.src='alchemy/dev.png';" src="alchemy/${id}.${ElementsDatas[id]["Gif"] == true ? "gif" : "png"}">
-		</div>
-	</div>`;
-	document.getElementById("table").insertAdjacentHTML("beforeend", result);
-	var el_ = document.getElementById(elid);
-	if(z_top==true){
+
+	var data = ElementsDatas[id];
+	var scale = data["Scale"] || 1;
+	var shadow = data["Shadow"] || true;
+	var isGif = data["Gif"] == true;
+	var className = (data["Class"] != null && EnableClasses <= 1) ? data["Class"] : null;
+
+	var wrap = document.createElement("div");
+	wrap.id = elid;
+	wrap.className = "element";
+	wrap.setAttribute("elementid", id);
+	wrap.title = data["Name"];
+	wrap.style.position = "fixed";
+	wrap.style.left = posx + "px";
+	wrap.style.top  = posy + "px";
+	wrap.style.width  = "50px";
+	wrap.style.height = "50px";
+	wrap.style.zIndex = 2000;
+	if(shadow) wrap.style.filter = "drop-shadow(0px 0px 3px rgba(0,0,0,0.5))";
+
+	var inner = document.createElement("div");
+	inner.style.pointerEvents = "none";
+	inner.style.transform = `scale(${scale})`;
+
+	var img = document.createElement("img");
+	if(className) img.className = className;
+	img.style.width = "50px";
+	img.style.height = "50px";
+	img.style.borderRadius = "20%";
+	img.style.cursor = "pointer";
+	img.draggable = false;
+	img.title = data["Name"];
+	img.decoding = "async";
+	img.loading = "eager";
+	// Защита от бесконечного цикла при отсутствии файла
+	img.onerror = function(){ this.onerror = null; this.src = "alchemy/dev.png"; };
+	img.src = GetImagePath(id, isGif);
+
+	inner.appendChild(img);
+	wrap.appendChild(inner);
+	document.getElementById("table").appendChild(wrap);
+
+	if(z_top == true){
 		zindex++;
-		el_.style.zIndex = zindex;
+		wrap.style.zIndex = zindex;
 	}
 }
 
@@ -1474,7 +1538,7 @@ function AddElementToInventory(id){
 		var name = ElementsDatas[id]["Name"];
 		var scale = CompactElements > 0 ? 1 : ElementsDatas[id]["Scale"] || 1;
 		var shadow = ElementsDatas[id]["Shadow"] || true;
-		var content = `<img ${ElementsDatas[id]["Class"] == null || EnableClasses > 0 ? "" : "class=\"" + ElementsDatas[id]["Class"] + "\""} style="width:50px; height:50px; border-radius: 20%" draggable="false" onerror="this.src='alchemy/dev.png';" src="alchemy/${id}.${ElementsDatas[id]["Gif"] == true ? "gif" : "png" }">`;
+		var content = `<img ${ElementsDatas[id]["Class"] == null || EnableClasses > 0 ? "" : "class=\"" + ElementsDatas[id]["Class"] + "\""} style="width:50px; height:50px; border-radius: 20%" draggable="false" onerror="this.onerror=null; this.src='alchemy/dev.png';" src="alchemy/${id}.${ElementsDatas[id]["Gif"] == true ? "gif" : "png" }">`;
 		if(CompactElements > 0){
 			function getcolor(){
 				var hash = 0;
@@ -1639,6 +1703,9 @@ function LOADOTHERSCRIPT(){
 		}
 	}
 
+	// ===== ПРЕДЗАГРУЗКА ВСЕХ ИКОНОК =====
+	// Держим ссылки на Image-объекты, чтобы браузер не выкинул их из кеша
+	PreloadAllImages();
 }
 
 /*=== Загрузка внешнего скрипта ===*/
